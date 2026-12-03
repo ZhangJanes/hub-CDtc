@@ -71,6 +71,7 @@ from common.log_utils import TrainLogger, count_params, peak_gpu_mb, reset_gpu_p
 from common.metrics import eval_biencoder
 from common.model import build_biencoder
 from common.model_paths import BERT_MODEL_DIR, resolve_model_path
+from common.checkpoint import save_checkpoint
 
 # ── 默认路径 ──────────────────────────────────────────────────────────────
 # 本文件与原来的 src/train_biencoder.py 处于同一层级（项目根的直接子目录），
@@ -262,6 +263,7 @@ def main():
     # ── 训练循环 ──────────────────────────────────────────────────────────
     ckpt_name = f"biencoder_{args.loss}{suffix}_best.pt"
     ckpt_path = CKPT_DIR / ckpt_name
+    best_ckpt_path = ckpt_path
     best_val_f1  = 0.0
     best_epoch   = 0
     best_thresh  = 0.5
@@ -306,7 +308,7 @@ def main():
             best_val_f1 = val_f1
             best_epoch  = epoch
             best_thresh = val_thr
-            torch.save({
+            best_ckpt_path = save_checkpoint({
                 "epoch":      epoch,
                 "state_dict": model.state_dict(),
                 "threshold":  val_thr,
@@ -315,7 +317,7 @@ def main():
                 "val_f1_pos": val_f1p,
                 "args":       vars(args),
             }, ckpt_path)
-            print(f"  ✓ 新最优模型已保存 → {ckpt_path}  (val_f1={val_f1:.4f})")
+            print(f"  ✓ 新最优模型已保存 → {best_ckpt_path}  (val_f1={val_f1:.4f})")
 
     # ── 训练完成：写日志总结（总耗时/参数量/峰值显存）──────────────────────
     train_s = sum(r["epoch_time_s"] for r in logger.epochs)
@@ -324,12 +326,12 @@ def main():
         best_epoch=best_epoch,
         best_val_f1=round(best_val_f1, 4),
         threshold=round(float(best_thresh), 4),
-        ckpt=str(ckpt_path),
+        ckpt=str(best_ckpt_path),
         peak_gpu_mb=peak_gpu_mb(),
     )
     print(f"\n训练完成。最优 val_f1={best_val_f1:.4f}（epoch {best_epoch}）")
-    print(f"最优 checkpoint → {ckpt_path}")
-    print(f"\n运行评估：python biencoder/evaluate.py --ckpt {ckpt_path}")
+    print(f"最优 checkpoint → {best_ckpt_path}")
+    print(f"\n运行评估：python biencoder/evaluate.py --ckpt {best_ckpt_path}")
 
 
 # ── 参数解析 ──────────────────────────────────────────────────────────────

@@ -56,6 +56,7 @@ from common.log_utils import TrainLogger, count_params, peak_gpu_mb, reset_gpu_p
 from common.metrics import eval_crossencoder
 from common.model import build_crossencoder
 from common.model_paths import BERT_MODEL_DIR, resolve_model_path
+from common.checkpoint import save_checkpoint
 
 # ── 默认路径 ──────────────────────────────────────────────────────────────
 # 本文件与原来的 src/train_crossencoder.py 同一层级，parent.parent 仍是项目根。
@@ -181,6 +182,7 @@ def main():
 
     # ── 训练循环 ──────────────────────────────────────────────────────────
     ckpt_path    = CKPT_DIR / f"crossencoder{suffix}_best.pt"
+    best_ckpt_path = ckpt_path
     best_val_f1  = 0.0
     best_epoch   = 0
 
@@ -215,7 +217,7 @@ def main():
         if select_value > best_val_f1:
             best_val_f1 = select_value
             best_epoch  = epoch
-            torch.save({
+            best_ckpt_path = save_checkpoint({
                 "epoch":      epoch,
                 "state_dict": model.state_dict(),
                 "val_acc":    val_acc,
@@ -224,7 +226,7 @@ def main():
                 "select_metric": args.select_metric,
                 "args":       vars(args),
             }, ckpt_path)
-            print(f"  ✓ 新最优模型已保存 → {ckpt_path}  "
+            print(f"  ✓ 新最优模型已保存 → {best_ckpt_path}  "
                   f"({args.select_metric}={select_value:.4f})")
 
     # ── 训练完成：写日志总结（总耗时/参数量/峰值显存）──────────────────────
@@ -234,12 +236,12 @@ def main():
         best_epoch=best_epoch,
         best_select_metric=args.select_metric,
         best_value=round(float(best_val_f1), 4),
-        ckpt=str(ckpt_path),
+        ckpt=str(best_ckpt_path),
         peak_gpu_mb=peak_gpu_mb(),
     )
     print(f"\n训练完成。最优 {args.select_metric}={best_val_f1:.4f}（epoch {best_epoch}）")
-    print(f"最优 checkpoint → {ckpt_path}")
-    print(f"\n运行评估：python crossencoder/evaluate.py --ckpt {ckpt_path}")
+    print(f"最优 checkpoint → {best_ckpt_path}")
+    print(f"\n运行评估：python crossencoder/evaluate.py --ckpt {best_ckpt_path}")
 
 
 # ── 参数解析 ──────────────────────────────────────────────────────────────

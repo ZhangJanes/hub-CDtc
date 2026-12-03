@@ -104,7 +104,24 @@ AFQMC（CLUE 金融语义相似度）：
 
 ---
 
-## 六、文档
+## 六、RoBERTa 更换训练数据集实验
+
+三种方法均使用本地 `chinese-roberta-wwm-ext` 的前 4 层，训练 3 轮，批大小为 32，随机种子为 42。对照组使用 AFQMC 的 34,334 条训练样本，另一组使用 LCQMC 的 30,000 条采样训练样本。各组在各自数据集的验证集上选择最优 checkpoint，再统一在 AFQMC 的 4,316 条验证样本上评估。两种 BiEncoder 使用各自 checkpoint 中保存的阈值。
+
+| 方法 | 训练集 | 准确率 | 加权 F1 | 正例 F1 | 正例 F1 变化（百分点） |
+|---|---|---:|---:|---:|---:|
+| BiEncoder Cosine | AFQMC | 68.67% | 69.01% | 51.54% | — |
+| BiEncoder Cosine | LCQMC 30k | 66.82% | 61.30% | 22.09% | −29.45 |
+| BiEncoder Triplet | AFQMC | 67.10% | 66.61% | 44.23% | — |
+| BiEncoder Triplet | LCQMC 30k | 67.68% | 59.68% | 14.26% | −29.97 |
+| CrossEncoder | AFQMC | 68.49% | 66.59% | 39.72% | — |
+| CrossEncoder | LCQMC 30k | 67.49% | 62.70% | 26.04% | −13.68 |
+
+更换训练集后，三种方法在 AFQMC 上的正例 F1 均下降。CrossEncoder 的降幅最小，且在三组 LCQMC 训练结果中正例 F1 最高。Triplet 的准确率略有上升，正例 F1 下降了 29.97 个百分点。
+
+[对比结果 CSV](outputs/logs/roberta_dataset_comparison.csv) · [评估日志目录](outputs/logs/)
+
+## 七、文档
 
 - [ARCHITECTURE.md](ARCHITECTURE.md)：方案选型、流水线、实验结果、Bad Case、踩坑
 - [USAGE_GUIDE.md](USAGE_GUIDE.md)：每个脚本的命令、参数、产物
